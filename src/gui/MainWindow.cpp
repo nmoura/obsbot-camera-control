@@ -978,8 +978,31 @@ void MainWindow::onTogglePreview(bool enabled)
 
         if (m_controller->isV4l2Only()) {
             QTimer::singleShot(1500, this, [this]() {
-                auto state = m_controller->getCurrentState();
-                m_controller->setWhiteBalanceManual(state.whiteBalanceKelvin);
+                // Re-apply all controls from config after the V4L2 stream open
+                // resets camera registers to hardware defaults.
+                auto settings = m_controller->getConfig().getSettings();
+
+                if (!settings.brightnessAuto)
+                    m_controller->setBrightness(settings.brightness);
+                if (!settings.contrastAuto)
+                    m_controller->setContrast(settings.contrast);
+                if (!settings.saturationAuto)
+                    m_controller->setSaturation(settings.saturation);
+
+                if (settings.whiteBalance == static_cast<int>(Device::DevWhiteBalanceManual)) {
+                    m_controller->setWhiteBalanceManual(settings.whiteBalanceKelvin);
+                } else {
+                    m_controller->setWhiteBalance(settings.whiteBalance);
+                }
+
+                m_controller->setZoom(settings.zoom);
+                m_controller->setPanTilt(settings.pan, settings.tilt);
+
+                if (settings.focus < 0) {
+                    m_controller->setFocusAbsolute(0, true);
+                } else {
+                    m_controller->setFocusAbsolute(settings.focus, false);
+                }
             });
         }
 
@@ -1519,7 +1542,7 @@ void MainWindow::onPreviewFormatChanged(const QString &formatId)
     auto settings = m_controller->getConfig().getSettings();
     settings.previewFormat = formatId.toStdString();
     m_controller->getConfig().setSettings(settings);
-    m_controller->saveConfig();
+    m_controller->getConfig().save();
     updateVirtualCameraStreamerState();
 }
 

@@ -3,7 +3,6 @@
 #include <QDebug>
 #include <algorithm>
 
-static constexpr int kDefaultWhiteBalanceKelvin = 4800;
 
 CameraController::CameraController(QObject *parent)
     : QObject(parent)
@@ -148,9 +147,6 @@ void CameraController::connectV4l2(const std::string &devicePath)
     m_cameraInfo.connected = true;
 
     refreshV4l2ControlRanges();
-
-    m_v4l2.setWhiteBalanceAuto(false);
-    m_v4l2.setWhiteBalanceTemperature(kDefaultWhiteBalanceKelvin);
 
     emit cameraConnected(m_cameraInfo);
     updateV4l2State();
